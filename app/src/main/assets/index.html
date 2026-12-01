@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0B6E4F" />
+<title>DompetKu</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div id="pinOverlay" class="pin-overlay">
+  <div class="brand-logo" style="width:56px;height:56px;font-size:28px;margin-bottom:12px;">💰</div>
+  <h2 style="margin:0;">DompetKu Terkunci</h2>
+  <p style="margin:4px 0 0;color:var(--text-muted);font-size:13px;">Masukkan 4 digit PIN Anda</p>
+  <div class="pin-dots" id="pinDots">
+    <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+  </div>
+  <div class="pin-pad" id="pinPad"></div>
+</div>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-logo">💳</div>
+    <div>
+      <h1>DompetKu</h1>
+      <small id="headerPeriodLabel">Memuat tanggal...</small>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" id="btnTheme" title="Mode Gelap/Terang">🌙</button>
+    <button class="icon-btn" id="btnQuickNotif" title="Pengingat Harian">🔔</button>
+  </div>
+</header>
+
+<main class="main">
+  <div class="period-bar" id="periodBar">
+    <button class="chip active" data-period="daily">Harian</button>
+    <button class="chip" data-period="weekly">Mingguan</button>
+    <button class="chip" data-period="monthly">Bulanan</button>
+    <button class="chip" data-period="three_months">3 Bulan</button>
+    <button class="chip" data-period="yearly">Tahunan</button>
+    <button class="chip" data-period="custom">Custom</button>
+  </div>
+
+  <div class="period-nav" id="periodNav">
+    <button class="period-nav-btn" id="btnPrevPeriod" aria-label="Periode sebelumnya">‹</button>
+    <div class="period-nav-center">
+      <span class="period-nav-label" id="periodNavLabel">—</span>
+      <button class="period-today-btn" id="btnResetToday" style="display:none;">Kembali ke Hari Ini</button>
+    </div>
+    <button class="period-nav-btn" id="btnNextPeriod" aria-label="Periode berikutnya">›</button>
+  </div>
+
+  <div class="custom-range" id="customRangeBox">
+    <input type="date" id="customStart" />
+    <span>s/d</span>
+    <input type="date" id="customEnd" />
+  </div>
+
+  <section id="page-dashboard" class="page active">
+    <div class="card hero-card">
+      <div class="hero-label">Total Saldo Aktif</div>
+      <div class="hero-balance" id="heroBalance">Rp 0</div>
+      <div class="hero-meta">
+        <span class="pill pill-light" id="heroSurplus">Surplus Rp 0</span>
+        <span class="pill pill-light" id="heroTrend">Stabil vs periode lalu</span>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-head">
+          <div class="stat-ico" style="background:var(--tx-income-bg);color:var(--tx-income);">↙️</div>
+          <span class="pill pill-up" id="incTrend">Masuk</span>
+        </div>
+        <div class="stat-title">Total Pemasukan</div>
+        <div class="stat-val" id="statIncome" style="color:var(--tx-income);">Rp 0</div>
+        <div class="stat-sub" id="statIncomePrev">Lalu: Rp 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-head">
+          <div class="stat-ico" style="background:var(--tx-expense-bg);color:var(--tx-expense);">↗️</div>
+          <span class="pill pill-down" id="expTrend">Keluar</span>
+        </div>
+        <div class="stat-title">Total Pengeluaran</div>
+        <div class="stat-val" id="statExpense" style="color:var(--tx-expense);">Rp 0</div>
+        <div class="stat-sub" id="statExpensePrev">Lalu: Rp 0</div>
+      </div>
+    </div>
+
+    <div id="alertsContainer"></div>
+    <div id="insightContainer"></div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>📊 Infografis Cepat</span>
+        <button type="button" onclick="switchTab('charts')">Lihat Semua Grafik →</button>
+      </div>
+      <div class="chart-tabs" id="dashChartTabs">
+        <button class="chip active" data-chart="donut">Donut</button>
+        <button class="chip" data-chart="bar">Bar</button>
+        <button class="chip" data-chart="line">Tren Keluar</button>
+        <button class="chip" data-chart="candle">Candlestick</button>
+        <button class="chip" data-chart="heatmap">Heatmap</button>
+      </div>
+      <div class="chart-box" id="dashChartBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span id="dashBudgetHeading">🎯 Status Anggaran (Harian)</span>
+        <button type="button" onclick="openBudgetModal()">Atur Budget</button>
+      </div>
+      <div id="dashBudgetRing"></div>
+      <div id="dashBudgetList"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>🔥 Top 5 Pengeluaran</span></div>
+      <div id="top5List"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>🧾 Transaksi Periode Ini</span>
+        <button type="button" onclick="switchTab('transactions')">Semua →</button>
+      </div>
+      <div id="recentTxList"></div>
+    </div>
+  </section>
+
+  <section id="page-transactions" class="page">
+    <div class="search-row">
+      <input class="input" id="txSearch" placeholder="Cari catatan, kategori, sub-kategori, #tag..." />
+      <select class="input" id="txTypeFilter" style="width:128px;">
+        <option value="all">Semua</option>
+        <option value="expense">Pengeluaran</option>
+        <option value="income">Pemasukan</option>
+        <option value="transfer">Transfer</option>
+        <option value="adjustment">Koreksi</option>
+        <option value="investment">Investasi</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>📅 Daftar Transaksi</span>
+        <span id="txCountLabel" style="font-size:12px;color:var(--text-muted);">0 item</span>
+      </div>
+      <div id="allTxList"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>🔁 Tagihan Berulang</span>
+        <button type="button" onclick="openRecurringModal()">+ Tambah</button>
+      </div>
+      <div id="recurringList"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>🤝 Utang &amp; Piutang</span>
+        <button type="button" onclick="openDebtModal()">+ Catat</button>
+      </div>
+      <div id="debtList"></div>
+    </div>
+  </section>
+
+  <section id="page-charts" class="page">
+    <div class="card">
+      <div class="section-title"><span>1. Donut Chart — Proporsi Pengeluaran (Tap untuk Sorot)</span></div>
+      <div class="chart-box" id="chartDonutFull"></div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span>2. Bar Chart — Pemasukan vs Pengeluaran</span></div>
+      <div class="chart-box" id="chartBarFull"></div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span>3. Line/Area Chart — Tren Pengeluaran</span></div>
+      <div class="chart-box" id="chartLineFull"></div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span>4. Candlestick Chart — Pergerakan Saldo</span></div>
+      <div class="chart-box" id="chartCandleFull"></div>
+    </div>
+    <div class="card">
+      <div class="section-title"><span>5. Heatmap Kalender — Intensitas Harian</span></div>
+      <div class="chart-box" id="chartHeatmapFull"></div>
+    </div>
+  </section>
+
+  <section id="page-pockets" class="page">
+    <div class="card">
+      <div class="section-title">
+        <span>👛 Kantong &amp; Rekening Aktif</span>
+        <button type="button" onclick="openPocketModal()">+ Kantong Baru</button>
+      </div>
+      <div class="pocket-grid" id="pocketGrid"></div>
+    </div>
+
+    <div class="card" id="archivedPocketsCard" style="display:none;">
+      <div class="section-title"><span>📦 Kantong Diarsipkan</span></div>
+      <div id="archivedPocketList"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>🏷️ Kategori &amp; Sub-kategori</span>
+        <button type="button" onclick="openCategoryManager()">Kelola Semua →</button>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--text-muted);">
+        Tambah, ubah urutan, atur sub-kategori, atau arsipkan kategori dari layar manajemen kategori.
+      </p>
+    </div>
+  </section>
+
+  <section id="page-settings" class="page">
+    <div class="card">
+      <div class="section-title"><span>🏷️ Manajemen Kategori</span></div>
+      <div class="set-row">
+        <div>
+          <h4>Kelola Kategori &amp; Sub-kategori</h4>
+          <p>CRUD lengkap, urutan, ikon, warna, &amp; arsip aman</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openCategoryManager()">Buka</button>
+      </div>
+      <div class="set-row">
+        <div>
+          <h4>Anggaran Per Periode</h4>
+          <p>Atur batas Harian, Mingguan, Bulanan, 3 Bulan &amp; Tahunan</p>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openBudgetModal()">Atur</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>📤 Export Laporan (.xlsx &amp; PDF)</span></div>
+      <div class="form-group">
+        <label for="exportCatFilter">Filter Kategori (mengikuti periode aktif)</label>
+        <select class="input" id="exportCatFilter"><option value="all">Semua Kategori</option></select>
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button type="button" class="btn btn-primary" id="btnExportXlsx" onclick="exportRealXlsx()">📊 Export Excel (.xlsx)</button>
+        <button type="button" class="btn btn-soft" id="btnExportPdf" onclick="exportNativePdf()">📄 Export PDF</button>
+      </div>
+      <button type="button" class="btn btn-soft" onclick="exportCSV()">📑 Export CSV</button>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>☁️ Backup &amp; Restore (Google Drive + Lokal)</span></div>
+      <div class="backup-meta-box" id="backupMetaBox">
+        Terakhir backup Google Drive: Belum pernah<br/>
+        Terakhir backup Lokal: Belum pernah
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button type="button" class="btn btn-primary" id="btnDriveBackup" onclick="startDriveBackup()">☁️ Backup Google Drive</button>
+        <button type="button" class="btn btn-soft" id="btnDriveRestore" onclick="startDriveRestore()">⬇️ Restore Drive</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-soft" onclick="startLocalBackup()">💾 Backup Lokal (SAF)</button>
+        <button type="button" class="btn btn-soft" onclick="startLocalRestore()">📥 Import / Restore Lokal</button>
+        <input type="file" id="importFileFallback" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="handleFallbackImportFile(event)" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>⚙️ Preferensi &amp; Keamanan</span></div>
+      <div class="set-row">
+        <div>
+          <h4>Pengingat Harian</h4>
+          <p>Jam pengingat catat transaksi harian</p>
+        </div>
+        <input type="time" class="input" id="setReminderTime" style="width:112px;" value="20:00" />
+      </div>
+      <div class="set-row">
+        <div>
+          <h4>Kunci Aplikasi (PIN 4 Digit)</h4>
+          <p id="pinStatusText">Tidak aktif</p>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="togglePinSetup()">Atur PIN</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title"><span>🧪 Data &amp; Reset</span></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-soft" onclick="loadDemoData(true)">Muat Data Demo</button>
+        <button type="button" class="btn btn-danger" onclick="clearAllData()">Mulai dari Nol</button>
+      </div>
+      <p style="margin:10px 0 0;font-size:11px;color:var(--text-muted);text-align:center;">
+        DompetKu v2.0.0 • Skema DB v2
+      </p>
+    </div>
+  </section>
+</main>
+
+<button class="fab" type="button" onclick="openTxModal()">＋ Catat</button>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+    <div class="nav-pill">🏠</div><span>Home</span>
+  </button>
+  <button class="nav-btn" data-tab="transactions" onclick="switchTab('transactions')">
+    <div class="nav-pill">🧾</div><span>Transaksi</span>
+  </button>
+  <button class="nav-btn" data-tab="charts" onclick="switchTab('charts')">
+    <div class="nav-pill">📊</div><span>Grafik</span>
+  </button>
+  <button class="nav-btn" data-tab="pockets" onclick="switchTab('pockets')">
+    <div class="nav-pill">👛</div><span>Kantong</span>
+  </button>
+  <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+    <div class="nav-pill">⚙️</div><span>Atur</span>
+  </button>
+</nav>
+
+<div class="modal-backdrop" id="txModal">
+  <div class="sheet themed-form" id="txSheet" data-tx-theme="expense">
+    <div class="sheet-header themed" id="txSheetHeader">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title">
+        <span id="txModalHeading">Catat Transaksi</span>
+        <button type="button" class="icon-btn" style="width:32px;height:32px;background:rgba(255,255,255,0.2);border:none;color:inherit;" onclick="closeTxModal(true)">✕</button>
+      </h3>
+    </div>
+
+    <div class="sheet-body">
+      <div class="form-group">
+        <label>Jenis Transaksi</label>
+        <div class="type-tabs" id="txTypeTabs">
+          <button type="button" class="type-tab active" data-type="expense">Pengeluaran</button>
+          <button type="button" class="type-tab" data-type="income">Pemasukan</button>
+          <button type="button" class="type-tab" data-type="transfer">Transfer</button>
+          <button type="button" class="type-tab" data-type="adjustment">Koreksi</button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:-4px;">
+          <button type="button" class="chip" id="btnTypeInvest" data-type="investment" style="font-size:11px;padding:4px 10px;">📈 Investasi</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <div class="form-group" style="flex:1.15;">
+          <label for="txDate">Tanggal</label>
+          <input type="date" class="input" id="txDate" />
+        </div>
+        <div class="form-group" style="flex:0.85;">
+          <label for="txTime">Waktu</label>
+          <input type="time" class="input" id="txTime" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="txAmount" id="txAmountLabel">Nominal (Rp)</label>
+        <div class="amount-wrap">
+          <span class="amount-prefix">Rp</span>
+          <input type="text" inputmode="numeric" autocomplete="off" class="amount-input" id="txAmount" placeholder="0" />
+        </div>
+        <div class="inline-error" id="errTxAmount"></div>
+      </div>
+
+      <div class="form-group" id="txInvDirGroup" style="display:none;">
+        <label for="txInvDir">Arah Investasi</label>
+        <select class="input" id="txInvDir">
+          <option value="out">Pembelian / Deposit (Keluar dari Kantong)</option>
+          <option value="in">Pencairan / Return (Masuk ke Kantong)</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="txCategoryGroup">
+        <label for="txCategory">Kategori</label>
+        <select class="input" id="txCategory"></select>
+        <div class="inline-error" id="errTxCategory"></div>
+      </div>
+
+      <div class="form-group" id="txSubcategoryGroup">
+        <label for="txSubcategory">Sub-kategori <span id="smartDefaultHint" style="font-weight:600;color:var(--primary);"></span></label>
+        <select class="input" id="txSubcategory"></select>
+      </div>
+
+      <div class="btn-row">
+        <div class="form-group" style="flex:1;">
+          <label for="txPocket" id="txPocketLabel">Kantong / Rekening</label>
+          <select class="input" id="txPocket"></select>
+        </div>
+        <div class="form-group" style="flex:1;display:none;" id="txToPocketGroup">
+          <label for="txToPocket">Ke Kantong</label>
+          <select class="input" id="txToPocket"></select>
+        </div>
+      </div>
+      <div class="inline-error" id="errTxPocket" style="margin-top:-6px;margin-bottom:10px;"></div>
+
+      <div class="form-group">
+        <label for="txNote">Catatan (Opsional)</label>
+        <input type="text" class="input" id="txNote" placeholder="Contoh: Makan siang ayam bakar" />
+      </div>
+      <div class="form-group" style="margin-bottom:4px;">
+        <label for="txTags">Tag (Opsional, pisahkan spasi)</label>
+        <input type="text" class="input" id="txTags" placeholder="#harian #kantor" />
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <button type="button" class="btn btn-danger" id="btnDeleteTx" style="display:none;width:36%;" onclick="deleteCurrentTx()">Hapus</button>
+      <button type="button" class="btn btn-themed" id="btnSaveTx" onclick="saveTx()">Simpan Transaksi</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="catManageModal">
+  <div class="sheet" style="max-height:92vh;">
+    <div class="sheet-header">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title">
+        <span>🏷️ Kelola Kategori &amp; Sub-kategori</span>
+        <button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="closeModals()">✕</button>
+      </h3>
+    </div>
+    <div class="sheet-body">
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button type="button" class="chip active" id="cmTabExp" onclick="setCatMgmtTab('expense')" style="flex:1;">Pengeluaran</button>
+        <button type="button" class="chip" id="cmTabInc" onclick="setCatMgmtTab('income')" style="flex:1;">Pemasukan</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openCategoryFormModal()">+ Kategori</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+        <input type="checkbox" id="cmShowArchived" onchange="renderCategoryManager()" /> Tampilkan kategori diarsipkan
+      </label>
+      <div id="catManagerList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="catFormModal">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title"><span id="catFormTitle">Tambah Kategori</span><button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="closeSingleModal('catFormModal')">✕</button></h3>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label for="cType">Jenis Kategori</label>
+        <select class="input" id="cType"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select>
+      </div>
+      <div class="form-group">
+        <label for="cName">Nama Kategori</label>
+        <input class="input" id="cName" placeholder="mis. Olahraga" />
+      </div>
+      <div class="btn-row">
+        <div class="form-group" style="flex:1;"><label for="cIcon">Ikon</label><input class="input" id="cIcon" value="🏷️" /></div>
+        <div class="form-group" style="flex:1;"><label for="cColor">Warna</label><input type="color" class="input" id="cColor" value="#2563EB" style="height:46px;padding:4px;" /></div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button type="button" class="btn btn-primary" onclick="saveCategoryForm()">Simpan Kategori</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="budgetModal">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title"><span>🎯 Atur Anggaran Per Periode</span><button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="closeModals()">✕</button></h3>
+    </div>
+    <div class="sheet-body">
+      <div class="period-bar" id="budgetTfTabs" style="margin-bottom:10px;">
+        <button type="button" class="chip active" data-btf="daily">Harian</button>
+        <button type="button" class="chip" data-btf="weekly">Mingguan</button>
+        <button type="button" class="chip" data-btf="monthly">Bulanan</button>
+        <button type="button" class="chip" data-btf="three_months">3 Bulan</button>
+        <button type="button" class="chip" data-btf="yearly">Tahunan</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:11.5px;color:var(--text-muted);" id="budgetTfDesc">
+        Anggaran otomatis reset mengikuti periode berjalan. Isi 0 untuk menonaktifkan batas.
+      </p>
+      <div class="form-group">
+        <label for="budgetOverallInput">Batas Total Keseluruhan (Rp)</label>
+        <input type="text" inputmode="numeric" class="input" id="budgetOverallInput" placeholder="0" />
+      </div>
+      <div id="budgetCatInputs"></div>
+    </div>
+    <div class="sheet-footer">
+      <button type="button" class="btn btn-primary" onclick="saveBudgets()">Simpan Anggaran Periode Ini</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="restoreModal">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title"><span>🔄 Konfirmasi Restore Backup</span><button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="closeModals()">✕</button></h3>
+    </div>
+    <div class="sheet-body">
+      <div class="backup-meta-box" id="restoreSummaryBox"></div>
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0;">
+        Data lokal saat ini akan dicadangkan sementara sebelum dipulihkan. Pilih metode pemulihan:
+      </p>
+    </div>
+    <div class="sheet-footer">
+      <button type="button" class="btn btn-soft" onclick="confirmRestoreBackup('merge')">Gabung (Anti-Duplikat)</button>
+      <button type="button" class="btn btn-primary" onclick="confirmRestoreBackup('replace')">Ganti Semua</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pocketModal">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title"><span>👛 Tambah / Edit Kantong</span><button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="closeModals()">✕</button></h3>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group"><label for="pName">Nama Kantong</label><input class="input" id="pName" placeholder="mis. Bank BNI, GoPay, Tunai" /></div>
+      <div class="btn-row">
+        <div class="form-group" style="flex:1;"><label for="pIcon">Ikon</label><input class="input" id="pIcon" value="🏦" /></div>
+        <div class="form-group" style="flex:1;"><label for="pColor">Warna</label><input type="color" class="input" id="pColor" value="#0B6E4F" style="height:46px;padding:4px;" /></div>
+      </div>
+      <div class="form-group"><label for="pInit">Saldo Awal (Rp)</label><input type="text" inputmode="numeric" class="input" id="pInit" value="0" /></div>
+      <div class="form-group"><label><input type="checkbox" id="pShared" /> Mode Keluarga / Shared Wallet</label></div>
+    </div>
+    <div class="sheet-footer">
+      <button type="button" class="btn btn-soft" id="btnArchivePocket" style="display:none;width:40%;" onclick="toggleArchivePocket()">Arsipkan</button>
+      <button type="button" class="btn btn-primary" onclick="savePocket()">Simpan Kantong</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="recModal">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title"><span>🔁 Tambah Tagihan Berulang</span><button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="closeModals()">✕</button></h3>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group"><label for="rTitle">Nama Tagihan</label><input class="input" id="rTitle" placeholder="mis. Listrik PLN / WiFi" /></div>
+      <div class="btn-row">
+        <div class="form-group" style="flex:1;"><label for="rAmount">Nominal (Rp)</label><input type="text" inputmode="numeric" class="input" id="rAmount" placeholder="0" /></div>
+        <div class="form-group" style="flex:1;"><label for="rDay">Tanggal (1–28)</label><input type="number" min="1" max="28" class="input" id="rDay" value="20" /></div>
+      </div>
+      <div class="form-group"><label for="rPocket">Kantong Pembayaran</label><select class="input" id="rPocket"></select></div>
+    </div>
+    <div class="sheet-footer">
+      <button type="button" class="btn btn-primary" onclick="saveRecurring()">Simpan Jadwal</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="debtModal">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-handle"></div>
+      <h3 class="sheet-title"><span>🤝 Catat Utang / Piutang</span><button type="button" class="icon-btn" style="width:32px;height:32px;" onclick="closeModals()">✕</button></h3>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group"><label for="dType">Tipe</label>
+        <select class="input" id="dType">
+          <option value="payable">Utang (Saya meminjam)</option>
+          <option value="receivable">Piutang (Orang meminjam ke saya)</option>
+        </select>
+      </div>
+      <div class="form-group"><label for="dPerson">Nama Orang / Pihak</label><input class="input" id="dPerson" placeholder="mis. Budi" /></div>
+      <div class="form-group"><label for="dAmount">Nominal (Rp)</label><input type="text" inputmode="numeric" class="input" id="dAmount" placeholder="0" /></div>
+      <div class="form-group"><label for="dNote">Catatan</label><input class="input" id="dNote" placeholder="Patungan makan siang" /></div>
+    </div>
+    <div class="sheet-footer">
+      <button type="button" class="btn btn-primary" onclick="saveDebt()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
